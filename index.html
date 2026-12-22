@@ -29,7 +29,7 @@
 <section id="library" hidden>
 <div class="intro"><div><div class="eyebrow" id="greeting"></div><h2>Nos vins</h2><p id="count"></p></div><button id="add" class="primary">＋ Ajouter</button></div>
 <div id="statusbar" class="statusbar" role="status"><span id="status">Connexion…</span><button id="refresh" class="link-button">Actualiser</button></div>
-<div class="search-area"><label class="search-label"><span class="sr-only">Rechercher</span><input id="search" type="search" placeholder="Rechercher un vin…"></label><div class="filter-row"><select id="type-filter" aria-label="Type de vin"></select><select id="rating-filter" aria-label="Appréciation"></select></div><div class="filter-row"><select id="country-filter" aria-label="Pays"></select><select id="sort" aria-label="Trier"><option value="recent">Date récente</option><option value="name">Nom A–Z</option><option value="rating">Appréciation</option><option value="price">Prix croissant</option></select></div></div>
+<div class="search-area"><label class="search-label"><span class="sr-only">Rechercher</span><input id="search" type="search" placeholder="Rechercher un vin…"></label><div class="filter-row"><details class="multi-filter" id="type-filter"><summary aria-label="Types de vin"><span class="filter-summary">Tous types</span></summary><div class="filter-menu"><div class="filter-menu-head"><strong>Types de vin</strong><button type="button" class="filter-clear">Tout afficher</button></div><div class="filter-options"></div><button type="button" class="filter-done">Terminé</button></div></details><details class="multi-filter" id="rating-filter"><summary aria-label="Notes"><span class="filter-summary">Toutes notes</span></summary><div class="filter-menu"><div class="filter-menu-head"><strong>Notes</strong><button type="button" class="filter-clear">Tout afficher</button></div><div class="filter-options"></div><button type="button" class="filter-done">Terminé</button></div></details></div><div class="filter-row"><details class="multi-filter" id="country-filter"><summary aria-label="Pays"><span class="filter-summary">Tous pays</span></summary><div class="filter-menu"><div class="filter-menu-head"><strong>Pays</strong><button type="button" class="filter-clear">Tout afficher</button></div><div class="filter-options"></div><button type="button" class="filter-done">Terminé</button></div></details><select id="sort" aria-label="Trier"><option value="recent">Date récente</option><option value="name">Nom A–Z</option><option value="rating">Appréciation</option><option value="price">Prix croissant</option></select></div></div>
 <div id="pending" class="pending" hidden></div><div id="cards" class="cards"></div>
 <div id="empty" class="empty" hidden><img src="./icons/icon-192.png" alt=""><h3></h3><p></p></div>
 </section>
@@ -47,5 +47,5 @@
 </form></div></section>
 <section id="fatal" class="panel" hidden><h2>Configuration nécessaire</h2><p id="fatal-text"></p></section>
 </main>
-<footer>Cave · V1.0</footer>
+<footer>Cave · V1.0.1</footer>
 </body></html>

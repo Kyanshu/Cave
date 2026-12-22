@@ -1,4 +1,4 @@
-const CACHE="cave-shell-v1.0.0";
+const CACHE="cave-shell-v1.0.1";
 const SDK="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js";
 const SHELL=["./","./index.html","./style.css","./app.js","./config.js","./manifest.webmanifest","./icons/icon-180.png","./icons/icon-192.png","./icons/icon-512.png"];
 self.addEventListener("install",e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(SHELL);try{await c.add(new Request(SDK,{mode:"cors",credentials:"omit"}))}catch{}await self.skipWaiting()})()));

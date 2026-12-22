@@ -39,9 +39,66 @@ async function imageURL(w){const path=w.photo_path;if(!path||!user)return fallba
 function imageFor(w,cls){const i=make("img",cls);i.alt="";i.src=fallback;imageURL(w).then(u=>{if(i.isConnected)i.src=u});return i}
 function ratingNode(n){let e=make("span","rating",ratings[n-1]||"");e.style.color=ratingColors[n-1]||"#75666a";return e}
 function meta(w){return [types[w.wine_type]&&w.wine_type?types[w.wine_type]:"",w.vintage,w.country,price(w.price_cents)].filter(Boolean).join(" · ")}
-function render(){if(!user)return;const all=combined(),country=$("country-filter"),prev=country.value;country.replaceChildren(option("","Tous pays"),...[...new Set(all.map(w=>w.country).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr")).map(c=>option(c,c)));country.value=[...country.options].some(o=>o.value===prev)?prev:"";
- const q=norm($("search").value),type=$("type-filter").value,rating=$("rating-filter").value,sort=$("sort").value;
- const list=all.filter(w=>(!q||norm([w.name,w.country,w.region,w.food_pairing,w.comments].join(" ")).includes(q))&&(!type||type===w.wine_type)&&(!rating||+rating===w.rating)&&(!country.value||country.value===w.country));
+const filterDefs={
+ "type-filter":{all:"Tous types",plural:"types",options:[]},
+ "rating-filter":{all:"Toutes notes",plural:"notes",options:[]},
+ "country-filter":{all:"Tous pays",plural:"pays",options:[]}
+};
+const activeFilters=Object.fromEntries(Object.keys(filterDefs).map(id=>[id,new Set()]));
+function matchesSelection(selected,value){return selected.size===0||selected.has(String(value??""))}
+function filterMatches(w,q,selected){
+ return (!q||norm([w.name,w.country,w.region,w.food_pairing,w.comments].join(" ")).includes(q))
+ &&matchesSelection(selected["type-filter"],w.wine_type)
+ &&matchesSelection(selected["rating-filter"],w.rating)
+ &&matchesSelection(selected["country-filter"],w.country);
+}
+function updateFilterSummary(id){
+ const root=$(id),def=filterDefs[id],selected=activeFilters[id],labels=def.options.filter(([v])=>selected.has(v)).map(([,label])=>label);
+ const text=labels.length===0?def.all:labels.length===1?labels[0]:labels.length+" "+def.plural;
+ const summary=root.querySelector("summary");
+ summary.querySelector(".filter-summary").textContent=text;
+ summary.title=labels.join(", ")||def.all;
+ summary.setAttribute("aria-label",root.querySelector("strong").textContent+": "+(labels.join(", ")||def.all));
+ root.classList.toggle("filter-active",selected.size>0);
+ root.querySelector(".filter-clear").disabled=selected.size===0;
+}
+function setFilterOptions(id,options){
+ const def=filterDefs[id],selected=activeFilters[id],root=$(id);
+ // Keep checkbox state and keyboard focus intact during background refreshes.
+ if(JSON.stringify(def.options)===JSON.stringify(options)){updateFilterSummary(id);return}
+ def.options=options;
+ const available=new Set(options.map(([v])=>v));
+ for(const v of [...selected])if(!available.has(v))selected.delete(v);
+ const body=root.querySelector(".filter-options");body.replaceChildren();
+ if(!options.length)body.append(make("p","filter-empty","Aucun choix disponible"));
+ for(const [value,label] of options){
+  const row=make("label","filter-choice"),input=make("input");input.type="checkbox";input.value=value;input.checked=selected.has(value);
+  const text=id==="rating-filter"?ratingNode(Number(value)):make("span","",label);
+  input.addEventListener("change",()=>{if(input.checked)selected.add(value);else selected.delete(value);updateFilterSummary(id);render()});
+  row.append(input,text);body.append(row);
+ }
+ updateFilterSummary(id);
+}
+function closeFilters(except){for(const id of Object.keys(filterDefs))if(id!==except)$(id).open=false}
+function clearFilters(){for(const id of Object.keys(filterDefs)){activeFilters[id].clear();$(id).querySelectorAll("input[type=checkbox]").forEach(i=>i.checked=false);updateFilterSummary(id)}closeFilters()}
+function initFilters(){
+ for(const id of Object.keys(filterDefs)){
+  const root=$(id);
+  root.querySelector("summary").addEventListener("click",()=>{if(!root.open)closeFilters(id)});
+  root.querySelector(".filter-clear").onclick=()=>{activeFilters[id].clear();root.querySelectorAll("input[type=checkbox]").forEach(i=>i.checked=false);updateFilterSummary(id);render()};
+  root.querySelector(".filter-done").onclick=()=>{root.open=false;root.querySelector("summary").focus()};
+ }
+ setFilterOptions("type-filter",Object.entries(types).sort(([a],[b])=>a===""?1:b===""?-1:0));
+ setFilterOptions("rating-filter",ratings.map((r,i)=>[String(i+1),r]));
+ setFilterOptions("country-filter",[]);
+ document.addEventListener("click",e=>{if(!e.target.closest(".multi-filter"))closeFilters()});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"){const open=document.querySelector(".multi-filter[open]");if(open){open.open=false;open.querySelector("summary").focus()}}});
+}
+function render(){if(!user)return;const all=combined();
+ const countries=[...new Set(all.map(w=>w.country||""))].sort((a,b)=>a.localeCompare(b,"fr"));
+ setFilterOptions("country-filter",countries.map(c=>[c,c||"Non renseigné"]));
+ const q=norm($("search").value),sort=$("sort").value;
+ const list=all.filter(w=>filterMatches(w,q,activeFilters));
  list.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name,"fr"):sort==="rating"?b.rating-a.rating||a.name.localeCompare(b.name,"fr"):sort==="price"?(a.price_cents??Infinity)-(b.price_cents??Infinity)||a.name.localeCompare(b.name,"fr"):(b.tasting_date||b.created_at||"").localeCompare(a.tasting_date||a.created_at||""));
  $("count").textContent=list.length===all.length?all.length+" "+(all.length===1?"vin enregistré":"vins enregistrés"):list.length+" / "+all.length+" vins";
  $("cards").replaceChildren();for(const w of list){const b=make("button","wine-card"),body=make("div");body.append(make("h3","",w.name),make("p","",meta(w)),ratingNode(w.rating));if(w.food_pairing)body.append(make("p","",w.food_pairing));if(w._pending)body.append(make("p","","En attente de synchronisation"));b.append(imageFor(w,"thumb"),body,make("span","chevron","›"));b.addEventListener("click",()=>openDetail(w.id));$("cards").append(b)}
@@ -110,7 +167,7 @@ function subscribe(){if(channel)client.removeChannel(channel);channel=client.cha
 async function enter(session,allowed){epoch++;user=session.user;state=(await kv(stateKey()))||{rows:[],queue:[]};profile=allowed||state.profile;if(!profile||profile.user_id!==user.id){await lock("Compte non autorisé.",true);return}
  if(allowed){state.profile=allowed;state.authorizedAt=Date.now();await saveState()}
  $("greeting").textContent="Bonjour "+profile.display_name;$("logout").hidden=false;goLibrary();if(network()){subscribe();refresh()}else status("Hors connexion · données locales")}
-async function lock(msg,purge){const id=user?.id;epoch++;if(channel){client.removeChannel(channel);channel=null}dropUrls();user=null;profile=null;state={rows:[],queue:[]};$("cards").replaceChildren();$("detail-body").replaceChildren();form.reset();resetEditorPhoto();$("logout").hidden=true;show("login");$("login-status").textContent=msg||"";if(purge&&id)await clearUserCache(id)}
+async function lock(msg,purge){const id=user?.id;epoch++;if(channel){client.removeChannel(channel);channel=null}dropUrls();user=null;profile=null;state={rows:[],queue:[]};clearFilters();setFilterOptions("country-filter",[]);$("search").value="";$("sort").value="recent";$("cards").replaceChildren();$("detail-body").replaceChildren();form.reset();resetEditorPhoto();$("logout").hidden=true;show("login");$("login-status").textContent=msg||"";if(purge&&id)await clearUserCache(id)}
 $("logout").onclick=async()=>{if(refreshing){alert("Attends la fin de la synchronisation avant de te déconnecter.");return}if(state.queue.length&&!confirm("Des modifications ne sont pas synchronisées. Te déconnecter les effacera de cet appareil. Continuer ?"))return;const id=user?.id;try{await lock("",true);if(network())await client.auth.signOut({scope:"local"})}catch(e){alert("Déconnexion locale : "+message(e))}finally{localStorage.removeItem(storageKey);if(id)try{await clearUserCache(id)}catch{}location.reload()}};
 $("login-form").onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;$("login-status").textContent="Connexion…";try{const r=check(await client.auth.signInWithPassword({email:f.elements.email.value.trim(),password:f.elements.password.value}));f.elements.password.value="";const allowed=await authorize(r.user.id);if(!allowed){await client.auth.signOut({scope:"local"});throw Error("Ce compte n'est pas autorisé à utiliser Cave.")}await enter(r.session,allowed);$("login-status").textContent=""}catch(e){$("login-status").textContent=message(e)}finally{b.disabled=false}};
 async function init(){
@@ -122,10 +179,10 @@ async function init(){
  const session=check(await client.auth.getSession()).session;if(session){const allowed=await authorize(session.user.id);if(allowed){await enter(session,allowed);return}await client.auth.signOut({scope:"local"});$("login-status").textContent="Compte non autorisé."}show("login");
  }catch(e){show("login");$("login-status").textContent="Connexion indisponible : "+message(e)}
 }
-$("type-filter").append(option("","Tous types"),...Object.entries(types).filter(([k])=>k).map(([k,v])=>option(k,v)));form.elements.wine_type.append(...Object.entries(types).map(([k,v])=>option(k,v)));
-$("rating-filter").append(option("","Toutes notes"),...ratings.map((r,i)=>option(String(i+1),r)));
+initFilters();form.elements.wine_type.append(...Object.entries(types).map(([k,v])=>option(k,v)));
+
 ratings.forEach((r,i)=>{const l=make("label","rating-option"),input=make("input");input.type="radio";input.name="rating";input.value=String(i+1);input.required=true;l.append(input,ratingNode(i+1));$("rating-options").append(l)});
-for(const id of ["search","type-filter","rating-filter","country-filter","sort"])$(id).addEventListener(id==="search"?"input":"change",render);
+for(const id of ["search","sort"])$(id).addEventListener(id==="search"?"input":"change",render);
 $("add").onclick=()=>openEditor(null);$("refresh").onclick=refresh;document.querySelector("[data-back]").onclick=goLibrary;$("cancel-edit").onclick=()=>{if(photoBusy)return;if(confirm("Quitter sans enregistrer les modifications ?")){resetEditorPhoto();goLibrary()}};
 window.addEventListener("online",()=>{if(user){subscribe();refresh()}});window.addEventListener("offline",()=>{if(user)status("Hors connexion · données locales")});document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user)refresh()});setInterval(()=>{if(user&&!document.hidden)refresh()},45000);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
