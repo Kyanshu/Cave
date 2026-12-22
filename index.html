@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#702c40">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cave">
+<meta name="description" content="Carnet de dégustation privé.">
+<title>Cave</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./config.js"></script>
+<script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script defer src="./app.js"></script>
+</head>
+<body>
+<header class="top"><div class="header-inner"><div class="brand"><img src="./icons/icon-192.png" alt=""><div><h1>Cave</h1><span>Notre carnet de dégustation</span></div></div><button id="logout" class="header-btn" hidden>Déconnexion</button></div></header>
+<main>
+<section id="login" class="login panel" hidden>
+<img class="login-icon" src="./icons/icon-192.png" alt="">
+<h2>Bienvenue dans Cave</h2><p>Connecte-toi avec ton compte Cuisine.</p>
+<form id="login-form"><label>Adresse courriel<input name="email" type="email" autocomplete="username" required></label><label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label><button type="submit" class="primary full">Se connecter</button></form>
+<p id="login-status" role="status"></p>
+</section>
+<section id="library" hidden>
+<div class="intro"><div><div class="eyebrow" id="greeting"></div><h2>Nos vins</h2><p id="count"></p></div><button id="add" class="primary">＋ Ajouter</button></div>
+<div id="statusbar" class="statusbar" role="status"><span id="status">Connexion…</span><button id="refresh" class="link-button">Actualiser</button></div>
+<div class="search-area"><label class="search-label"><span class="sr-only">Rechercher</span><input id="search" type="search" placeholder="Rechercher un vin…"></label><div class="filter-row"><select id="type-filter" aria-label="Type de vin"></select><select id="rating-filter" aria-label="Appréciation"></select></div><div class="filter-row"><select id="country-filter" aria-label="Pays"></select><select id="sort" aria-label="Trier"><option value="recent">Date récente</option><option value="name">Nom A–Z</option><option value="rating">Appréciation</option><option value="price">Prix croissant</option></select></div></div>
+<div id="pending" class="pending" hidden></div><div id="cards" class="cards"></div>
+<div id="empty" class="empty" hidden><img src="./icons/icon-192.png" alt=""><h3></h3><p></p></div>
+</section>
+<section id="detail" hidden><button class="back" data-back>‹ Nos vins</button><div id="detail-body" class="panel"></div></section>
+<section id="editor" hidden><button class="back" id="cancel-edit">‹ Annuler</button><div class="panel"><h2 id="editor-title">Ajouter un vin</h2>
+<form id="wine-form">
+<label>Nom du vin <span class="required">*</span><input name="name" required maxlength="250" placeholder="Côtes du Rhône Réserve - Famille Perrin"></label><p id="duplicate" class="warning" hidden></p>
+<fieldset><legend>Notre appréciation <span class="required">*</span></legend><div id="rating-options" class="rating-options"></div></fieldset>
+<fieldset><legend>Photo de la bouteille</legend><div class="photo-edit"><img id="photo-preview" alt="Photo du vin" hidden><div id="photo-placeholder" class="photo-placeholder">Aucune photo</div></div><div class="photo-actions"><label class="secondary file-button">Appareil photo<input id="camera" type="file" accept="image/*" capture="environment"></label><label class="secondary file-button">Photothèque<input id="gallery" type="file" accept="image/*"></label><button id="remove-photo" type="button" class="link-button" hidden>Retirer</button></div><p id="photo-status" role="status"></p></fieldset>
+<div class="form-grid"><label>Type<select name="wine_type"></select></label><label>Millésime<input name="vintage" type="number" min="1900" max="2100" inputmode="numeric" placeholder="2024"></label><label>Pays<input name="country" maxlength="100" placeholder="France"></label><label>Région<input name="region" maxlength="120" placeholder="Vallée du Rhône"></label><label>Prix payé ($ CA)<input name="price" inputmode="decimal" placeholder="16,95"></label><label>Date de dégustation<input name="tasting_date" type="date"></label></div>
+<label>Plat accompagné<input name="food_pairing" maxlength="300" placeholder="Avec quel plat ?"></label>
+<label>Commentaires<textarea name="comments" rows="4" maxlength="5000" placeholder="Nos impressions…"></textarea></label>
+<label>Lien SAQ<input name="saq_url" type="url" inputmode="url" placeholder="https://www.saq.com/…"></label>
+<p id="form-status" role="status"></p><button type="submit" class="primary full" id="save">Enregistrer</button>
+</form></div></section>
+<section id="fatal" class="panel" hidden><h2>Configuration nécessaire</h2><p id="fatal-text"></p></section>
+</main>
+<footer>Cave · V1.0</footer>
+</body></html>
