@@ -22,3 +22,8 @@
 .filter-choice span{overflow-wrap:anywhere}
 .filter-done{display:block;width:100%;min-height:44px;margin-top:8px;padding:8px 10px;border:0;border-radius:8px;background:var(--wine);color:white;font-weight:650}
 .filter-empty{margin:6px;font-size:13px}
+
+/* V1.0.2 — Reset all filters and search, keeping the selected sort */
+.filter-reset-row{display:flex;justify-content:flex-end;grid-column:1/-1}
+.filter-reset{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:7px 0 7px 12px;border:0;background:transparent;color:var(--wine);font-size:14px;font-weight:650;cursor:pointer}
+.filter-reset:disabled{opacity:.45;cursor:default}

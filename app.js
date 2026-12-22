@@ -81,7 +81,17 @@ function setFilterOptions(id,options){
 }
 function closeFilters(except){for(const id of Object.keys(filterDefs))if(id!==except)$(id).open=false}
 function clearFilters(){for(const id of Object.keys(filterDefs)){activeFilters[id].clear();$(id).querySelectorAll("input[type=checkbox]").forEach(i=>i.checked=false);updateFilterSummary(id)}closeFilters()}
+function updateResetButton(){
+ $("reset-filters").disabled=!$("search").value&&Object.values(activeFilters).every(selected=>selected.size===0);
+}
+function resetAllFilters(){
+ clearFilters();
+ $("search").value="";
+ render();
+}
 function initFilters(){
+ $("reset-filters").onclick=resetAllFilters;
+
  for(const id of Object.keys(filterDefs)){
   const root=$(id);
   root.querySelector("summary").addEventListener("click",()=>{if(!root.open)closeFilters(id)});
@@ -99,6 +109,7 @@ function render(){if(!user)return;const all=combined();
  setFilterOptions("country-filter",countries.map(c=>[c,c||"Non renseigné"]));
  const q=norm($("search").value),sort=$("sort").value;
  const list=all.filter(w=>filterMatches(w,q,activeFilters));
+ updateResetButton();
  list.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name,"fr"):sort==="rating"?b.rating-a.rating||a.name.localeCompare(b.name,"fr"):sort==="price"?(a.price_cents??Infinity)-(b.price_cents??Infinity)||a.name.localeCompare(b.name,"fr"):(b.tasting_date||b.created_at||"").localeCompare(a.tasting_date||a.created_at||""));
  $("count").textContent=list.length===all.length?all.length+" "+(all.length===1?"vin enregistré":"vins enregistrés"):list.length+" / "+all.length+" vins";
  $("cards").replaceChildren();for(const w of list){const b=make("button","wine-card"),body=make("div");body.append(make("h3","",w.name),make("p","",meta(w)),ratingNode(w.rating));if(w.food_pairing)body.append(make("p","",w.food_pairing));if(w._pending)body.append(make("p","","En attente de synchronisation"));b.append(imageFor(w,"thumb"),body,make("span","chevron","›"));b.addEventListener("click",()=>openDetail(w.id));$("cards").append(b)}
